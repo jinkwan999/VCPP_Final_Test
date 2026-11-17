@@ -21,8 +21,29 @@ gameBoardPaint::gameBoardPaint()
     tempY = screenY + 460;
     tempWidth = 630;
     tempHeight = 240;
+
+    /// cell 배열 초기화
+    for (int row = 0; row < 10; row++)
+    {
+        for (int col = 0; col < 10; col++)
+        {
+            /// 게임판의 각 칸에 좌표값 넣기
+            cell[row][col].cellRect.left = boardX + (cellSize * col);                   ///< 좌상단 x
+            cell[row][col].cellRect.top = boardY + (cellSize * row);                    ///< 좌상단 y
+            cell[row][col].cellRect.right = cell[row][col].cellRect.left + cellSize;    ///< 우하단 x
+            cell[row][col].cellRect.bottom = cell[row][col].cellRect.top + cellSize;    ///< 우하단 y
+
+            /// 블럭이 있는지 확인하는 플래그변수 0으로 초기화
+            cell[row][col].cellFlag = 0;
+
+            /// 색깔 변수 0으로 초기화
+            cell[row][col].cellColor = RGB(0, 0, 0);
+        }
+    }
+
 }
 
+/// 게임판 그리기
 void gameBoardPaint::BoardPaint(HDC hdc)
 {
     /// 게임판 바깥 선 
@@ -87,4 +108,23 @@ void gameBoardPaint::BoardPaint(HDC hdc)
     // 기존 글꼴 복원 및 생성한 글꼴 제거
     SelectObject(hdc, oldFont);
     DeleteObject(hFont);
+}
+
+/// 게임판 RECT 배열 반환
+const Cell(*gameBoardPaint::getCell() const)[10]
+{
+    return cell;
+}
+
+
+/// cellFlag 변수 setter
+void gameBoardPaint::setCellFlag(int row, int col, int flag)
+{
+    cell[row][col].cellFlag = flag;
+}
+
+/// cellColor 변수 setter
+void gameBoardPaint::setCellColor(int row, int col, int r, int g, int b)
+{
+    cell[row][col].cellColor = RGB(r,g,b);
 }

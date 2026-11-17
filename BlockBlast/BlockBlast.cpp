@@ -123,12 +123,67 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 //
 
 /// 게임판 그리기 클래스 전역변수로 선언
-gameBoradPaint gameBoard;
+gameBoardPaint gameBoard;
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
     {
+    case WM_LBUTTONDOWN:
+    {
+        ///test 
+        /*const Cell(*cells)[10] = gameBoard.getCell();
+        
+
+        HDC hdc = GetDC(hWnd);
+
+        HPEN myPen1, osPen;
+        myPen1 = CreatePen(PS_SOLID, 2, RGB(0, 0, 0));
+        osPen = (HPEN)SelectObject(hdc, myPen1);
+
+
+        HBRUSH myBrush, osBrush;
+        myBrush = CreateSolidBrush(RGB(255, 100, 100));
+        osBrush = (HBRUSH)SelectObject(hdc, myBrush);
+
+
+
+        while (true)
+        {
+            int row = rand() % 10;
+            int col = rand() % 10;
+            int r = rand() % 255;
+            int g = rand() % 255;
+            int b = rand() % 255;
+            int x = LOWORD(lParam);
+            int y = HIWORD(lParam);
+            if (cells[row][col].cellFlag == 0)
+            {
+                RECT test = cells[row][col].cellRect;
+                if (test.left < x && test.top < y &&
+                    test.right > x && test.bottom > y)
+                {
+                    Rectangle(hdc, test.left, test.top, test.right, test.bottom);
+                    gameBoard.setCellFlag(row, col, 1);
+                    break;
+                }
+            }
+        }
+
+
+        
+
+        /// 브러시 해제
+        SelectObject(hdc, osBrush);
+        DeleteObject(myBrush);
+
+        /// 펜 해제
+        SelectObject(hdc, osPen);
+        DeleteObject(myPen1);
+
+        ReleaseDC(hWnd, hdc);*/
+        
+    }break;
     case WM_COMMAND:
     {
         int wmId = LOWORD(wParam);
@@ -153,7 +208,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         // TODO: 여기에 hdc를 사용하는 그리기 코드를 추가합니다...
 
         /// 게임판 그리기
-        gameBoard.gameBoardPaint(hdc);
+        gameBoard.BoardPaint(hdc);
 
         EndPaint(hWnd, &ps);
     }

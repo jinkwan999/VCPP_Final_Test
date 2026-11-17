@@ -1,7 +1,7 @@
 #include "GameBoardPaint.h"
 
 /// 게임판 
-gameBoradPaint::gameBoradPaint()
+gameBoardPaint::gameBoardPaint()
 {
     /// 화면 좌상단 좌표 변수
     screenX = 10;
@@ -23,12 +23,12 @@ gameBoradPaint::gameBoradPaint()
     tempHeight = 240;
 }
 
-void gameBoradPaint::gameBoardPaint(HDC hdc)
+void gameBoardPaint::BoardPaint(HDC hdc)
 {
-    /// 선 두께 변경
-    HPEN myPen, osPen;
-    myPen = CreatePen(PS_SOLID, 3, RGB(0, 0, 0));
-    osPen = (HPEN)SelectObject(hdc, myPen);
+    /// 게임판 바깥 선 
+    HPEN myPen1, osPen;
+    myPen1 = CreatePen(PS_SOLID, 3, RGB(0, 0, 0));
+    osPen = (HPEN)SelectObject(hdc, myPen1);
 
     /// 게임 전체 화면 출력
     Rectangle(hdc, screenX, screenY, screenX + 650, screenY + 710);
@@ -49,8 +49,8 @@ void gameBoradPaint::gameBoardPaint(HDC hdc)
     DeleteObject(myBrush);
 
     /// 게임판 사이 구분선 색 변경
-    myPen = CreatePen(PS_SOLID, 2, RGB(60, 60, 60));
-    osPen = (HPEN)SelectObject(hdc, myPen);
+    HPEN myPen2 = CreatePen(PS_SOLID, 2, RGB(60, 60, 60));
+    SelectObject(hdc, myPen2);
 
     /// 게임판 사이 구분선 출력 위 > 아래
     for (int i = 1; i <= 9; i++)
@@ -69,7 +69,8 @@ void gameBoradPaint::gameBoardPaint(HDC hdc)
 
     /// 펜 해제
     SelectObject(hdc, osPen);
-    DeleteObject(myPen);
+    DeleteObject(myPen1);
+    DeleteObject(myPen2);
 
     /// 글씨 크기 증가 시키기 및 글꼴 변경
     HFONT hFont = CreateFont(30, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,

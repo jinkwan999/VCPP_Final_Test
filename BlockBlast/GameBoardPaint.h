@@ -2,7 +2,7 @@
 #include "framework.h"
 
 
-class gameBoradPaint
+class gameBoardPaint
 {
 private:
 	/// 화면 좌상단 좌표 변수
@@ -25,11 +25,11 @@ private:
 	int tempHeight;		///< 우하단 y
 
 public:
-	
+
 	/// 생성자
-	gameBoradPaint();
+	gameBoardPaint();
 
 	/// 게임판 생성 함수
 	/// 전체 틀, 게임판, 임시블록판을 출력한다.
-	void gameBoardPaint(HDC hdc);
+	void BoardPaint(HDC hdc);
 };

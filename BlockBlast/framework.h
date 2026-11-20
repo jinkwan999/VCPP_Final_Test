@@ -14,3 +14,4 @@
 #include <memory.h>
 #include <tchar.h>
 #include "GameBoardPaint.h"
+#include "BlockManager.h"

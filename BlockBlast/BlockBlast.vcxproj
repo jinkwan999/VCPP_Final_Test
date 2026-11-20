@@ -124,6 +124,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="BlockBlast.h" />
+    <ClInclude Include="BlockManager.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="GameBoardPaint.h" />
     <ClInclude Include="Resource.h" />
@@ -131,6 +132,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BlockBlast.cpp" />
+    <ClCompile Include="BlockManager.cpp" />
     <ClCompile Include="GameBoardPaint.cpp" />
   </ItemGroup>
   <ItemGroup>

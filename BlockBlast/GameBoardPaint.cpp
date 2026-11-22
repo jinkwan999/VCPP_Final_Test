@@ -128,3 +128,27 @@ void gameBoardPaint::setCellColor(int row, int col, int r, int g, int b)
 {
     cell[row][col].cellColor = RGB(r,g,b);
 }
+
+/// 임시 블록판 정보 getter (BlockManager의 panelInit에 전달용)
+int gameBoardPaint::getTempX()
+{
+    return tempX;
+}
+int gameBoardPaint::getTempY()
+{ 
+    return tempY; 
+}
+int gameBoardPaint::getTempWidth() 
+{ 
+    return tempWidth; 
+}
+int gameBoardPaint::getTempHeight() 
+{ 
+    return tempHeight; 
+}
+
+/// 게임판 칸 크기 getter
+int gameBoardPaint::getCellSize() 
+{ 
+    return cellSize; 
+}

@@ -53,4 +53,13 @@ public:
 
 	/// cellColor 변수 setter
 	void setCellColor(int row, int col,int r,int g, int b);
+
+	/// 임시 블록판 정보 getter (BlockManager의 panelInit에 전달용)
+	int getTempX();
+	int getTempY();
+	int getTempWidth();
+	int getTempHeight();
+
+	/// 게임판 칸 크기 getter
+	int getCellSize();
 };

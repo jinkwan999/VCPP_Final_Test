@@ -1,6 +1,6 @@
 #pragma once
 #include "framework.h"
-#include <vector>
+#include <vector>		
 
 /// 블록 모양을 지정하는 구조체임과 동시에 임시블록판에 들어갈 5x5의 작은 블록판 구조체
 struct BlockShape
@@ -38,7 +38,7 @@ private:
 
 public:
 	/// 생성자
-	BlockManager();				
+	BlockManager();
 
 	/// GameBoardPaint에서 사용하는 임시 블록판 좌표 받기
 	void panelInit(int px, int py, int pw, int ph, int cell);
@@ -49,5 +49,6 @@ public:
 	/// 임시블록판에 블록 그려주는 함수
 	void drawBlock(HDC hdc);
 
-	/// todo : BlockManager.cpp 작성해야됨
+	// 블록확인용 TEST
+	//void debugDrawAllShapes(HDC hdc);       // 확인용, 나중에 삭제
 };

@@ -15,3 +15,6 @@
 #include <tchar.h>
 #include "GameBoardPaint.h"
 #include "BlockManager.h"
+
+#include <cstdlib>      /// 블록 매니저에서 사용
+#include <ctime>        /// 블록 매니저에서 사용

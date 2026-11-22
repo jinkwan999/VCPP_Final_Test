@@ -108,32 +108,41 @@ void BlockManager::makeNewBlock()
 		int idx = rand() % (int)shapes.size();
 		const BlockShape& s = shapes[idx];
 
-		int blockW = s.widthCell * blockCell;      // 이 블록의 실제 가로 픽셀
-		int blockH = s.heightCell * blockCell;      // 이 블록의 실제 세로 픽셀
+		/// 이 블록의 실제 가로 픽셀
+		int blockW = s.widthCell * blockCell;      
+		/// 이 블록의 실제 세로 픽셀
+		int blockH = s.heightCell * blockCell;      
 
 		blocks[i].shapeIndex = idx;
 		blocks[i].useFlag = 0;
-		blocks[i].blockX = panelX + slotW * i + (slotW - blockW) / 2;   // 칸 안에서 가로 중앙
-		blocks[i].blockY = panelY + (panelH - blockH) / 2;              // 판 안에서 세로 중앙
+		/// 칸 안에서 가로 중앙
+		blocks[i].blockX = panelX + slotW * i + (slotW - blockW) / 2;   
+		/// 판 안에서 세로 중앙
+		blocks[i].blockY = panelY + (panelH - blockH) / 2;              
 	}
 }
 
 /// 임시블록판에 블록 그려주는 함수
 void BlockManager::drawBlock(HDC hdc)
 {
-	/// 검은색 테두리 펜 (한 번만 만들어서 전체 블록에 사용)
+	/// 검은색 테두리 펜 
 	HPEN pen = CreatePen(PS_SOLID, 2, RGB(0, 0, 0));
 	HPEN osPen = (HPEN)SelectObject(hdc, pen);
 
 	for (int i = 0; i < 3; i++)
 	{
-		if (blocks[i].useFlag == 1) continue;       // 이미 놓은 블록은 안 그림
+		/// 게임판에 놓여진 블록은 안그림
+		if (blocks[i].useFlag == 1) continue;       
 
 		const BlockShape& s = shapes[blocks[i].shapeIndex];
 
+		/// 블럭 색상 변경 
 		HBRUSH br = CreateSolidBrush(s.blockColor);
+
+		/// 브러시 교체
 		HBRUSH osBrush = (HBRUSH)SelectObject(hdc, br);
 
+		/// 블록 그리기
 		for (int r = 0; r < s.heightCell; r++)
 			for (int c = 0; c < s.widthCell; c++)
 				if (s.smallBoardFlag[r][c] == 1)
@@ -143,11 +152,13 @@ void BlockManager::drawBlock(HDC hdc)
 					Rectangle(hdc, left, top, left + blockCell, top + blockCell);
 				}
 
-		SelectObject(hdc, osBrush);                 // 브러시 복원 후 삭제
+		/// 브러시 복원 후 삭제
+		SelectObject(hdc, osBrush);                 
 		DeleteObject(br);
 	}
 
-	SelectObject(hdc, osPen);                       // 펜 복원 후 삭제
+	/// 펜 복원 후 삭제
+	SelectObject(hdc, osPen);                       
 	DeleteObject(pen);
 }
 

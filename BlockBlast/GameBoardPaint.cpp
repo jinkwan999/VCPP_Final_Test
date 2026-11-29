@@ -88,8 +88,30 @@ void gameBoardPaint::BoardPaint(HDC hdc)
         LineTo(hdc, boardX + boardSize, boardY + (cellSize * i));
     }
 
+    
+
+    /// 놓인 블록 칸 그리기 (구분선 그린 뒤, 점수 출력 전에)
+    HPEN cellPen = CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
+    SelectObject(hdc, cellPen);
+
+    for (int row = 0; row < 10; row++)
+        for (int col = 0; col < 10; col++)
+        {
+            if (cell[row][col].cellFlag == 0) continue;
+
+            HBRUSH br = CreateSolidBrush(cell[row][col].cellColor);
+            HBRUSH osBr = (HBRUSH)SelectObject(hdc, br);
+
+            const RECT& rc = cell[row][col].cellRect;
+            Rectangle(hdc, rc.left, rc.top, rc.right, rc.bottom);
+
+            SelectObject(hdc, osBr);
+            DeleteObject(br);
+    
+    }
     /// 펜 해제
     SelectObject(hdc, osPen);
+    DeleteObject(cellPen);
     DeleteObject(myPen1);
     DeleteObject(myPen2);
 
@@ -151,4 +173,87 @@ int gameBoardPaint::getTempHeight()
 int gameBoardPaint::getCellSize() 
 { 
     return cellSize; 
+}
+
+/// 화면 좌표(x, y)에서 가장 가까운 칸 번호를 구함 (반올림 스냅)
+bool gameBoardPaint::pointToCell(int x, int y, int& row, int& col) const
+{
+    int dx = x - boardX + cellSize / 2;         // 반 칸을 더해서 반올림 효과
+    int dy = y - boardY + cellSize / 2;
+    if (dx < 0 || dy < 0) return false;         // 음수 나눗셈 방지
+
+    col = dx / cellSize;
+    row = dy / cellSize;
+    return true;                                // 10 이상인지는 isCellEmpty가 걸러줌
+}
+/// 칸이 비어 있는지 (판 밖이면 false)
+bool gameBoardPaint::isCellEmpty(int row, int col) const
+{
+    if (row < 0 || row >= 10 || col < 0 || col >= 10) return false;
+    return cell[row][col].cellFlag == 0;
+}
+/// 칸에 블록 반영 (flag와 색 저장)
+void gameBoardPaint::setCell(int row, int col, COLORREF color)
+{
+    if (row < 0 || row >= 10 || col < 0 || col >= 10) return;
+    cell[row][col].cellFlag = 1;
+    cell[row][col].cellColor = color;
+}
+
+
+/// 게임판 가로 세로 한줄 지우기
+int gameBoardPaint::clearLines()
+{
+    bool rowFull[10];
+    bool colFull[10];
+    int lines = 0;
+
+    /// 1. 가득 찬 가로줄 찾기
+    for (int r = 0; r < 10; r++)
+    {
+        rowFull[r] = true;
+        for (int c = 0; c < 10; c++)
+            if (cell[r][c].cellFlag == 0) { rowFull[r] = false; break; }
+
+        if (rowFull[r]) lines++;
+    }
+
+    /// 2. 가득 찬 세로줄 찾기
+    for (int c = 0; c < 10; c++)
+    {
+        colFull[c] = true;
+        for (int r = 0; r < 10; r++)
+            if (cell[r][c].cellFlag == 0) { colFull[c] = false; break; }
+
+        if (colFull[c]) lines++;
+    }
+
+    /// 3. 표시해 둔 줄을 한 번에 지우기
+    for (int r = 0; r < 10; r++)
+        for (int c = 0; c < 10; c++)
+            if (rowFull[r] || colFull[c])
+            {
+                cell[r][c].cellFlag = 0;
+                cell[r][c].cellColor = RGB(0, 0, 0);
+            }
+
+    return lines;
+}
+/// 점수 계산 함수
+void gameBoardPaint::addScore(int add)
+{
+    score += add;
+}
+
+/// 게임 오버 시 게임판 초기화 함수
+void gameBoardPaint::resetBoard()
+{
+    for (int r = 0; r < 10; r++)
+        for (int c = 0; c < 10; c++)
+        {
+            cell[r][c].cellFlag = 0;
+            cell[r][c].cellColor = RGB(0, 0, 0);    // cellRect는 좌표라서 건드리면 안 됨
+        }
+
+    score = 0;
 }

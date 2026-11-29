@@ -62,4 +62,22 @@ public:
 
 	/// 게임판 칸 크기 getter
 	int getCellSize();
+
+	/// 화면 좌표(x, y)에서 가장 가까운 칸 번호를 구함 (반올림 스냅)
+	bool pointToCell(int x, int y, int& row, int& col) const;
+
+	/// 칸이 비어 있는지 (판 밖이면 false)
+	bool isCellEmpty(int row, int col) const;	
+
+	/// 칸에 블록 반영 (flag와 색 저장)
+	void setCell(int row, int col, COLORREF color);
+
+	/// 가득 찬 가로·세로줄을 한 번에 지우고, 지운 줄 수를 반환
+	int clearLines();
+
+	/// 점수 더하기
+	void addScore(int add);
+
+	/// 게임판 비우고 점수 0으로
+	void resetBoard();
 };

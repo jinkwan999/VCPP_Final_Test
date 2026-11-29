@@ -1,4 +1,7 @@
 #include "BlockManager.h"
+#include "GameBoardPaint.h"      
+#include <ctime>                
+#include <cstdlib>               
 
 BlockManager::BlockManager()
 {
@@ -10,6 +13,19 @@ BlockManager::BlockManager()
 	const COLORREF colorSquare = RGB(245, 200, 66);			///< 네모 블록
 	const COLORREF colorL = RGB(245, 120, 66);				///< L자 블록
 	const COLORREF colorT = RGB(150, 90, 220);				///< T자 블록
+
+	panelH = 0;
+	panelW = 0;
+	panelX = 0;
+	panelY = 0;
+
+	blockCell = 0;
+	
+	/// 드래그 상태
+	dragFlag = -1;
+	/// 좌상단 기준 마우스로 잡은 위치 초기화
+	grabDX = 0;
+	grabDY = 0;
 
 
 	/// 처음에는 블록이 없는 상태 = 전부 "사용함"으로 둬서 첫 makeNewBlock이 동작하게 함
@@ -117,49 +133,157 @@ void BlockManager::makeNewBlock()
 		blocks[i].useFlag = 0;
 		/// 칸 안에서 가로 중앙
 		blocks[i].blockX = panelX + slotW * i + (slotW - blockW) / 2;   
-		/// 판 안에서 세로 중앙
-		blocks[i].blockY = panelY + (panelH - blockH) / 2;              
+		/// 칸 안에서 세로 중앙
+		blocks[i].blockY = panelY + (panelH - blockH) / 2;  
+
+		/// 임시블록판의 원래 위치
+		blocks[i].homeX = blocks[i].blockX;
+		blocks[i].homeY = blocks[i].blockY;
 	}
 }
 
 /// 임시블록판에 블록 그려주는 함수
 void BlockManager::drawBlock(HDC hdc)
 {
-	/// 검은색 테두리 펜 
-	HPEN pen = CreatePen(PS_SOLID, 2, RGB(0, 0, 0));
-	HPEN osPen = (HPEN)SelectObject(hdc, pen);
+	for (int i = 0; i < 3; i++)
+		if (blocks[i].useFlag == 0 && i != dragFlag)
+			drawOneBlock(hdc, blocks[i]);
 
+	if (dragFlag != -1)
+		drawOneBlock(hdc, blocks[dragFlag]);		///< 잡고 있는 블록은 마지막에
+}
+
+bool BlockManager::beginDrag(int mx, int my)
+{
 	for (int i = 0; i < 3; i++)
 	{
-		/// 게임판에 놓여진 블록은 안그림
-		if (blocks[i].useFlag == 1) continue;       
+		if (blocks[i].useFlag == 1) continue;
 
 		const BlockShape& s = shapes[blocks[i].shapeIndex];
 
-		/// 블럭 색상 변경 
-		HBRUSH br = CreateSolidBrush(s.blockColor);
+		int dx = mx - blocks[i].blockX;			///< 블록 좌상단 기준 마우스 위치
+		int dy = my - blocks[i].blockY;
+		if (dx < 0 || dy < 0) continue;			///< 음수 나눗셈 방지
 
-		/// 브러시 교체
-		HBRUSH osBrush = (HBRUSH)SelectObject(hdc, br);
+		int c = dx / blockCell;					///< 몇 번째 칸을 눌렀는지
+		int r = dy / blockCell;
+		if (c >= s.widthCell || r >= s.heightCell) continue;
+		if (s.smallBoardFlag[r][c] == 0) continue;	///< 블록이 없는 칸(ㄱ자의 빈 모서리 등)
 
-		/// 블록 그리기
+		dragFlag = i;
+		grabDX = dx;
+		grabDY = dy;
+		return true;
+	}
+	return false;
+}
+
+void BlockManager::dragMove(int mx, int my)
+{
+	if (dragFlag == -1) return;
+
+	blocks[dragFlag].blockX = mx - grabDX;
+	blocks[dragFlag].blockY = my - grabDY;
+}
+
+bool BlockManager::canPlace(const BlockShape& s, int row, int col,
+	const gameBoardPaint& board) const
+{
+	for (int r = 0; r < s.heightCell; r++)
+		for (int c = 0; c < s.widthCell; c++)
+			if (s.smallBoardFlag[r][c] == 1 && !board.isCellEmpty(row + r, col + c))
+				return false;		///< 판 밖이거나 이미 채워진 칸
+	return true;
+}
+
+int BlockManager::endDrag(gameBoardPaint& board)
+{
+	if (dragFlag == -1) return 0;
+
+	Block& b = blocks[dragFlag];
+	const BlockShape& s = shapes[b.shapeIndex];
+
+	int row, col;
+	int placed = 0;							// 놓은 칸 수
+
+	if (board.pointToCell(b.blockX, b.blockY, row, col) && canPlace(s, row, col, board))
+	{
 		for (int r = 0; r < s.heightCell; r++)
 			for (int c = 0; c < s.widthCell; c++)
 				if (s.smallBoardFlag[r][c] == 1)
 				{
-					int left = blocks[i].blockX + c * blockCell;
-					int top = blocks[i].blockY + r * blockCell;
-					Rectangle(hdc, left, top, left + blockCell, top + blockCell);
+					board.setCell(row + r, col + c, s.blockColor);
+					placed++;
 				}
 
-		/// 브러시 복원 후 삭제
-		SelectObject(hdc, osBrush);                 
-		DeleteObject(br);
+		b.useFlag = 1;
+	}
+	else
+	{
+		b.blockX = b.homeX;
+		b.blockY = b.homeY;
 	}
 
-	/// 펜 복원 후 삭제
-	SelectObject(hdc, osPen);                       
+	dragFlag = -1;
+	return placed;
+}
+
+void BlockManager::drawOneBlock(HDC hdc, const Block& b)
+{
+	const BlockShape& s = shapes[b.shapeIndex];
+
+	HPEN pen = CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
+	HPEN osPen = (HPEN)SelectObject(hdc, pen);
+	HBRUSH br = CreateSolidBrush(s.blockColor);
+	HBRUSH osBr = (HBRUSH)SelectObject(hdc, br);
+
+	for (int r = 0; r < s.heightCell; r++)
+		for (int c = 0; c < s.widthCell; c++)
+			if (s.smallBoardFlag[r][c] == 1)
+			{
+				int left = b.blockX + c * blockCell;
+				int top = b.blockY + r * blockCell;
+				Rectangle(hdc, left, top, left + blockCell, top + blockCell);
+			}
+
+	SelectObject(hdc, osBr);
+	DeleteObject(br);
+	SelectObject(hdc, osPen);
 	DeleteObject(pen);
+}
+
+/// 남은 블록 중 하나라도 게임판에 놓을 수 있으면 false, 하나도 못 놓으면 true
+bool BlockManager::isGameOver(const gameBoardPaint& board) const
+{
+	bool hasBlock = false;
+
+	for (int i = 0; i < 3; i++)
+	{
+		if (blocks[i].useFlag == 1) continue;			// 이미 놓은 블록은 검사하지 않음
+
+		hasBlock = true;
+		const BlockShape& s = shapes[blocks[i].shapeIndex];
+
+		for (int row = 0; row < 10; row++)
+			for (int col = 0; col < 10; col++)
+				if (canPlace(s, row, col, board))
+					return false;						// 한 군데라도 놓을 수 있음 → 계속 진행
+	}
+
+	return hasBlock;		// 남은 블록이 있는데 전부 못 놓았을 때만 true
+}
+
+/// 게임 오버 시 임시블록판 초기화
+void BlockManager::reset()
+{
+	dragFlag = -1;
+	grabDX = 0;
+	grabDY = 0;
+
+	for (int i = 0; i < 3; i++)
+		blocks[i].useFlag = 1;		// 전부 "사용함"으로 둬야 makeNewBlock이 새로 만들어줌
+
+	makeNewBlock();
 }
 
 // 블록 확인용 TEST

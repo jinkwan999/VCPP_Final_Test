@@ -1,8 +1,11 @@
 ﻿// BlockBlast.cpp : 애플리케이션에 대한 진입점을 정의합니다.
 //
 
+/// 헤더 정보
 #include "framework.h"
 #include "BlockBlast.h"
+#include "GameBoardPaint.h"
+#include "BlockManager.h"
 
 #define MAX_LOADSTRING 100
 
@@ -140,9 +143,63 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     break;
     case WM_LBUTTONDOWN:
     {
-        
-        
+        int mx = (int)(short)LOWORD(lParam);
+        int my = (int)(short)HIWORD(lParam);
+
+        if (blockManager.beginDrag(mx, my))
+            SetCapture(hWnd);					///< 창 밖으로 나가도 마우스 입력을 계속 받음
     }
+    break;
+
+    case WM_MOUSEMOVE:
+    {
+        if (blockManager.isDragging())
+        {
+            int mx = (int)(short)LOWORD(lParam);
+            int my = (int)(short)HIWORD(lParam);
+
+            blockManager.dragMove(mx, my);
+            InvalidateRect(hWnd, NULL, FALSE);	///< 다시 그리기 요청
+        }
+    }
+    break;
+    case WM_LBUTTONUP:
+    {
+        if (blockManager.isDragging())
+        {
+            int placedCells = blockManager.endDrag(gameBoard);
+            ReleaseCapture();									// MessageBox 뜨기 전에 먼저 풀어줘야 함
+
+            if (placedCells > 0)
+            {
+                int lines = gameBoard.clearLines();
+                gameBoard.addScore(placedCells + lines * lines * 10);
+                blockManager.makeNewBlock();
+            }
+
+            InvalidateRect(hWnd, NULL, FALSE);
+            UpdateWindow(hWnd);									// 마지막으로 놓은 블록을 화면에 먼저 그림
+
+            if (placedCells > 0 && blockManager.isGameOver(gameBoard))
+            {
+                int answer = MessageBox(hWnd,
+                    L"게임 종료\n\n게임을 다시 진행하시겠습니까?",
+                    L"Block Blast", MB_YESNO | MB_ICONQUESTION);
+
+                if (answer == IDYES)
+                {
+                    gameBoard.resetBoard();
+                    blockManager.reset();
+                    InvalidateRect(hWnd, NULL, FALSE);
+                }
+                else
+                {
+                    DestroyWindow(hWnd);						// 프로그램 종료
+                }
+            }
+        }
+    }
+        
     break;
     case WM_COMMAND:
     {
@@ -161,6 +218,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         }
     }
     break;
+    case WM_ERASEBKGND:
+        return 1;								// 배경은 직접 칠하니까 윈도우가 지우지 않게
     case WM_PAINT:
     {
         PAINTSTRUCT ps;
@@ -169,10 +228,26 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         // 블록 확인용 TEST
         //blockManager.debugDrawAllShapes(hdc);
 
+        RECT rc;
+        GetClientRect(hWnd, &rc);
+
+        /// 더블버퍼링을 위한 비트맵
+        HDC memDC = CreateCompatibleDC(hdc);
+        HBITMAP memBmp = CreateCompatibleBitmap(hdc, rc.right, rc.bottom);
+        HBITMAP oldBmp = (HBITMAP)SelectObject(memDC, memBmp);
+
+        FillRect(memDC, &rc, (HBRUSH)(COLOR_WINDOW + 1));	// 배경
+
         /// 게임판 그리기
-        gameBoard.BoardPaint(hdc);
-        blockManager.drawBlock(hdc);
-        
+        gameBoard.BoardPaint(memDC);
+        /// 블록은 게임판 위에 그려지도록 나중에
+        blockManager.drawBlock(memDC);
+
+        BitBlt(hdc, 0, 0, rc.right, rc.bottom, memDC, 0, 0, SRCCOPY);
+
+        SelectObject(memDC, oldBmp);
+        DeleteObject(memBmp);
+        DeleteDC(memDC);
 
         EndPaint(hWnd, &ps);
     }
